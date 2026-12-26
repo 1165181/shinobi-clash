@@ -1,0 +1,14 @@
+{
+  "name": "shinobi-clash",
+  "version": "0.2.0",
+  "private": true,
+  "description": "忍界对决 · 原创 2D 横版忍者对决小游戏（支持本地、联机与手机触屏）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

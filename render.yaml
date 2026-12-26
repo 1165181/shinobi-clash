@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: shinobi-clash
+    runtime: node
+    plan: free
+    buildCommand: "echo No dependencies or build step required"
+    startCommand: "node server.js"
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production

@@ -1,0 +1,9 @@
+.git
+.gitignore
+tests
+screenshots
+node_modules
+*.log
+*.bat
+README.md
+DEPLOY.md
