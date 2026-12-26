@@ -542,8 +542,14 @@
     }
 
     resize() {
-      const vw = window.innerWidth || W;
-      const vh = window.innerHeight || H;
+      let vw = window.innerWidth || W;
+      let vh = window.innerHeight || H;
+      // 竖屏锁定兼容：触屏竖屏时 CSS 会把视口整体旋转成横屏，舞台缩放也要按交换后的宽高计算
+      if (this.touch && this.touch.enabled && vh > vw * 1.04) {
+        const tmp = vw;
+        vw = vh;
+        vh = tmp;
+      }
       const scale = Math.min(vw / W, vh / H);
       this.stageEl.style.setProperty('--stage-scale', String(scale));
       // 让画布后备分辨率跟随舞台缩放，1080p / 2K / 高 DPI 屏幕上保持锐利
