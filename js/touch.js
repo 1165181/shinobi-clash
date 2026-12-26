@@ -23,9 +23,9 @@
       this.pointers = new Map();
       this.visible = false;
       this.lastShow = false;
-      this._rotated = null;
+      this._layout = null;
+      this.rotatedForBattle = false;
       this._compact = null;
-      this._rotateTipTimer = null;
       let forced = null;
       try { forced = new URLSearchParams(location.search).get('touch'); } catch (err) {}
       const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -34,13 +34,13 @@
       // 触屏适配应优先相信触控能力与手机 UA；个别触屏超级本可加 ?touch=0 强制关闭。
       const uaMobile = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|Windows Phone|UCBrowser|Quark|MQQBrowser|MicroMessenger/i.test(navigator.userAgent || '');
       const hasTouch = (navigator.maxTouchPoints || 0) > 0 || (navigator.msMaxTouchPoints || 0) > 0 || ('ontouchstart' in window);
-      this.enabled = forced === '1' ? true : forced === '0' ? false : !!(coarse || uaMobile || hasTouch);
+      const noHover = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+      // 触屏笔记本通常有 maxTouchPoints 但主指针仍是鼠标(fine + hover)，不能因此把电脑端换成手机按键。
+      this.enabled = forced === '1' ? true : forced === '0' ? false : !!(coarse || uaMobile || (hasTouch && noHover));
       this.buttons = this.overlay ? Array.from(this.overlay.querySelectorAll('[data-touch]')) : [];
       if (this.enabled) {
         this._relocateOverlays();
         this._bind();
-        const hint = $('rotate-hint');
-        if (hint) hint.addEventListener('pointerdown', (e) => { e.preventDefault(); this._hideRotateTip(); });
       }
     }
 
@@ -48,7 +48,7 @@
     _relocateOverlays() {
       document.body.classList.add('touch-device');
       const viewport = $('viewport');
-      ['menu', 'online-panel', 'pause', 'result', 'announce', 'toast'].forEach((id) => {
+      ['menu', 'online-panel', 'select-screen', 'pause', 'result', 'announce', 'toast'].forEach((id) => {
         const el = $(id);
         if (el && viewport && el.parentElement !== viewport) viewport.appendChild(el);
       });
@@ -96,9 +96,10 @@
       const role = this.game.net ? this.game.net.role : null;
       this.pid = mode === 'online' && role === 'guest' ? 1 : 0;
       this.codeMap = this.pid === 0 ? MOVE_MAP.p1 : MOVE_MAP.p2;
-      const def = window.SHINOBI_CHARACTERS[this.pid === 0 ? 'soran' : 'hiyan'];
+      const charId = (this.game.characters && this.game.characters[this.pid]) || (this.pid === 0 ? 'soran' : 'hiyan');
+      const def = window.SHINOBI_CHARACTERS[charId];
       const ability = (id) => def.abilities.find((a) => a.id === id) || { glyph: '', name: '' };
-      this._setButton('attack', this.pid === 0 ? '斩' : '拳', '普攻', '普通攻击');
+      this._setButton('attack', ability('attack').glyph, '普攻', '普通攻击');
       this._setButton('skill1', ability('skill1').glyph, ability('skill1').name, ability('skill1').name);
       this._setButton('skill2', ability('skill2').glyph, ability('skill2').name, ability('skill2').name);
       this._setButton('ult', '奥', '奥义', '奥义');
@@ -162,19 +163,21 @@
         this.overlay.classList.toggle('hidden', !show);
         document.body.classList.toggle('touch-play', show);
       }
-      // 手机系统禁止自动旋转时，浏览器仍保持竖屏尺寸。
-      // 此时不显示阻塞提示，而是把整个视口（含触控层）顺时针旋转 90°：
-      // 玩家只要把手机横过来拿，就能像正常横屏一样看到完整画面并操作。
-      const rotated = window.innerHeight > window.innerWidth * 1.04;
-      if (rotated !== this._rotated) {
-        this._rotated = rotated;
-        if (rotated) this.releaseAll();
-        document.body.classList.toggle('force-landscape', rotated);
+      // 三态布局：菜单/大厅/选人/结算 竖屏原生排版；开战后的 intro/fight/roundEnd 用横屏战斗。
+      // 若系统仍保持竖屏尺寸，则仅对战阶段软件旋转成横屏；大厅不再旋转。
+      const portraitWindow = window.innerHeight > window.innerWidth * 1.04;
+      const inBattle = (g.mode === 'ai' || g.mode === 'online') && ['intro', 'fight', 'roundEnd'].includes(g.phase);
+      const rotateForBattle = portraitWindow && inBattle;
+      const layout = rotateForBattle ? 'battle-landscape' : (portraitWindow ? 'portrait' : 'landscape');
+      if (layout !== this._layout) {
+        this._layout = layout;
+        this.rotatedForBattle = rotateForBattle;
+        this.releaseAll();
+        document.body.classList.toggle('portrait-mode', layout === 'portrait');
+        document.body.classList.toggle('force-landscape', rotateForBattle);
         this.game.resize();
-        if (rotated) this._showRotateTip();
-        if (!rotated) this._hideRotateTip();
       }
-      const compact = (rotated ? window.innerWidth : window.innerHeight) <= 410;
+      const compact = rotateForBattle ? window.innerWidth <= 410 : (!portraitWindow && window.innerHeight <= 410);
       if (compact !== this._compact) {
         this._compact = compact;
         document.body.classList.toggle('compact-landscape', compact);
@@ -190,18 +193,6 @@
         }
       }
       if (show && this.codeMap) this._updateCooldowns(g);
-    }
-
-    _showRotateTip() {
-      document.body.classList.add('rotate-tip');
-      if (this._rotateTipTimer) clearTimeout(this._rotateTipTimer);
-      this._rotateTipTimer = setTimeout(() => this._hideRotateTip(), 3200);
-    }
-
-    _hideRotateTip() {
-      if (this._rotateTipTimer) clearTimeout(this._rotateTipTimer);
-      this._rotateTipTimer = null;
-      document.body.classList.remove('rotate-tip');
     }
 
     _updateCooldowns(g) {
