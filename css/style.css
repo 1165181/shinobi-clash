@@ -3111,8 +3111,7 @@ body.touch-device {
 .touch-device .announce.type-winner .announce-glyph { font-size: 28px; }
 .touch-device .toast { position: fixed; top: max(12px, env(safe-area-inset-top)); max-width: 90vw; padding: 8px 16px; font-size: 12px; letter-spacing: .6px; }
 
-/* 系统锁定竖屏时的软件横屏兜底：把已按横屏尺寸排版的整个视口顺时针旋转 90°。
-   玩家只需把手机横过来拿，无需浏览器或系统成功切换 orientation。 */
+/* 对战阶段：若系统锁定竖屏，则仅把战斗视口与触控层软件旋转成横屏。 */
 body.touch-device.force-landscape #viewport,
 body.touch-device.force-landscape #touch-controls {
   position: fixed !important;
@@ -3125,26 +3124,96 @@ body.touch-device.force-landscape #touch-controls {
   transform: rotate(90deg) !important;
 }
 
-/* 旋转坐标后，vw/vh 相对的是物理竖屏，因此弹层尺寸改按交换后的轴取值 */
-body.touch-device.force-landscape #online-panel .online-panel {
-  width: min(95vh, 800px);
-  max-height: 96vw;
-}
-
 body.touch-device.force-landscape #pause .pause-panel {
   width: min(92vh, 540px);
   max-height: 96vw;
 }
 
-body.touch-device.force-landscape #result .result-panel {
-  width: min(94vh, 620px);
-  max-height: 97vw;
+body.touch-device.force-landscape .toast { max-width: 90vh; }
+
+/* 原生竖屏模式：登录、大厅、选人、结算不旋转界面，竖握直接操作。 */
+body.touch-device.portrait-mode { --portrait-stage-top: max(54px, calc(50% - 250px)); }
+
+body.touch-device.portrait-mode #stage {
+  top: var(--portrait-stage-top);
+  transform: translateX(-50%) scale(var(--stage-scale));
+  transform-origin: top center;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, .72), 0 0 0 1px rgba(255, 221, 170, .1);
 }
 
-body.touch-device.force-landscape .toast { max-width: 90vh; }
-body.touch-device.force-landscape #menu .menu-actions .btn { padding-left: clamp(13px, 3vh, 24px); padding-right: clamp(13px, 3vh, 24px); }
+body.touch-device.portrait-mode #announce {
+  top: calc(var(--portrait-stage-top) + 28.125vw);
+}
 
-/* JS 按交换后的实际横屏高度添加 compact-landscape，旋转兜底时也能收紧面板 */
+/* 暂停 / 静音移到游戏画面下方，不再和左右手按钮抢空间 */
+body.touch-device.portrait-mode .touch-utility {
+  top: calc(var(--portrait-stage-top) + 56.25vw + 12px);
+  bottom: auto;
+}
+
+body.touch-device.portrait-mode .online-notes { display: none; }
+body.touch-device.portrait-mode #online-panel { padding: 8px; }
+body.touch-device.portrait-mode #online-panel .online-panel {
+  width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  padding: 16px 14px 12px;
+}
+
+body.touch-device.portrait-mode .online-title { margin-top: 6px; font-size: 31px; letter-spacing: 3px; }
+body.touch-device.portrait-mode .online-lead { margin: 4px 0 13px; padding: 0 2px; font-size: 12px; line-height: 1.65; }
+body.touch-device.portrait-mode .online-close { top: 10px; right: 10px; width: 42px; height: 42px; }
+body.touch-device.portrait-mode .online-entry { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 100%; min-width: 0; }
+body.touch-device.portrait-mode .online-or { display: none; }
+body.touch-device.portrait-mode .online-choice { width: 100%; max-width: 100%; min-width: 0; padding: 14px 15px 15px; }
+body.touch-device.portrait-mode .choice-icon { top: 13px; right: 13px; width: 38px; height: 38px; font-size: 22px; }
+body.touch-device.portrait-mode .online-choice h3 { margin: 0 48px 8px 0; font-size: 24px; letter-spacing: 2px; }
+body.touch-device.portrait-mode .online-choice .btn-compact { width: 100%; height: 52px !important; margin-top: 0; padding: 0 18px; }
+body.touch-device.portrait-mode .online-choice .btn-copy b { font-size: 21px; letter-spacing: 1.5px; }
+body.touch-device.portrait-mode .online-choice .btn-copy small { font-size: 10.5px; letter-spacing: .8px; }
+body.touch-device.portrait-mode .join-row { gap: 8px; margin-top: 0; }
+body.touch-device.portrait-mode .code-input { flex: 1 1 auto; width: auto; min-width: 0; height: 52px; font-size: 23px; letter-spacing: 4px; }
+body.touch-device.portrait-mode .code-input::placeholder { font-size: 13px; letter-spacing: 1px; }
+body.touch-device.portrait-mode .guest-card .btn-compact { flex: 0 0 auto; width: auto; padding: 0 16px; }
+body.touch-device.portrait-mode .online-message { margin-top: 12px; font-size: 12px; line-height: 1.5; }
+body.touch-device.portrait-mode .waiting-label { font-size: 12px; letter-spacing: 2px; }
+body.touch-device.portrait-mode .room-code { margin: 6px 0 4px; padding-left: 12px; font-size: clamp(58px, 19vw, 82px); letter-spacing: 12px; }
+body.touch-device.portrait-mode .waiting-hint { font-size: 13px; }
+body.touch-device.portrait-mode .invite-label { margin: 18px auto 7px; font-size: 11.5px; }
+body.touch-device.portrait-mode .invite-row { max-width: none; gap: 8px; }
+body.touch-device.portrait-mode .invite-input { flex: 1 1 auto; min-width: 0; height: 48px; padding: 0 12px; font-size: 12px; }
+body.touch-device.portrait-mode .mini-btn { flex: 0 0 auto; height: 48px; padding: 0 16px; font-size: 13px; }
+body.touch-device.portrait-mode .waiting-tip { margin-top: 12px; padding: 0 8px; font-size: 11.5px; line-height: 1.6; }
+body.touch-device.portrait-mode .online-cancel { width: 230px !important; height: 48px !important; margin-top: 15px; }
+body.touch-device.portrait-mode .online-cancel .btn-copy b { font-size: 19px; }
+
+body.touch-device.portrait-mode #pause .pause-panel {
+  width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 22px 18px 18px;
+}
+
+body.touch-device.portrait-mode .pause-keys { gap: 8px 14px; margin-top: 16px; font-size: 11px; line-height: 1.6; }
+body.touch-device.portrait-mode .pause-actions .btn-compact { width: min(100%, 280px); height: 50px; }
+
+body.touch-device.portrait-mode #result .result-panel {
+  width: calc(100vw - 20px);
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+  padding: 20px 16px 16px;
+}
+
+body.touch-device.portrait-mode .result-title { margin-bottom: 2px; font-size: 68px; letter-spacing: 10px; }
+body.touch-device.portrait-mode .result-winner { margin-bottom: 4px; }
+body.touch-device.portrait-mode .result-score { margin: 6px 0 10px; }
+body.touch-device.portrait-mode .result-stats { margin-bottom: 12px; }
+body.touch-device.portrait-mode .stat-row { grid-template-columns: 1fr 96px 96px; }
+body.touch-device.portrait-mode .result-actions { flex-direction: column; align-items: center; gap: 10px; }
+body.touch-device.portrait-mode .result-actions .btn-compact { width: min(100%, 290px); height: 50px; }
+body.touch-device.portrait-mode .result-footer { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+
+/* JS 按实际可用横屏高度添加 compact-landscape；竖屏时保持原生单列布局。 */
 body.touch-device.compact-landscape .online-notes { display: none; }
 body.touch-device.compact-landscape .online-lead { margin-bottom: 6px; }
 body.touch-device.compact-landscape .online-panel { padding-top: 10px; padding-bottom: 7px; }
@@ -3159,7 +3228,7 @@ body.touch-device.compact-landscape .mobile-roster { margin-top: 7px; }
 body.touch-device.compact-landscape #menu .menu-actions { margin-top: 10px; }
 body.touch-device.compact-landscape .mobile-tip { margin-top: 8px; }
 
-/* 竖屏提示：仅显示几秒说明，不再阻挡页面；轻触可立即关闭。 */
+/* 旧版旋转提示仅在提前手动加 rotate-tip 类时显示；正常流程默认隐藏。 */
 .touch-device.rotate-tip .rotate-hint {
   position: fixed;
   inset: 0;
@@ -3251,6 +3320,93 @@ body.touch-device.compact-landscape .mobile-tip { margin-top: 8px; }
   .touch-device .result-quote { display: none; }
   .touch-device .result-title { font-size: 44px; }
   .touch-device .stat-row { height: 20px; }
+}
+
+/* ==========================================================================
+   选人界面
+   ========================================================================== */
+.select-screen { z-index: 68; }
+.select-panel {
+  position: relative;
+  width: min(900px, calc(100vw - 32px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 24px 28px 22px;
+  text-align: center;
+  border-radius: 14px;
+  border: 1px solid rgba(204, 222, 247, .16);
+  background:
+    radial-gradient(ellipse at 12% 15%, rgba(46, 210, 203, .14), transparent 48%),
+    radial-gradient(ellipse at 88% 82%, rgba(255, 132, 78, .13), transparent 48%),
+    linear-gradient(150deg, rgba(18, 30, 52, .985), rgba(7, 12, 25, .99) 60%, rgba(6, 10, 21, .995));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.select-kicker { font-family: var(--font-num); font-size: 11px; font-weight: 700; letter-spacing: 4px; color: var(--gold-soft); }
+.select-title { margin: 4px 0 2px; font-family: var(--font-serif); font-weight: 900; font-size: 38px; letter-spacing: 4px; color: #fff4dc; }
+.select-hint { margin: 0 0 10px; font-size: 12px; line-height: 1.6; letter-spacing: .8px; color: #b5c3d9; }
+.select-row { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 10px; align-items: stretch; margin-top: 10px; }
+.select-side { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; }
+.select-side strong { font-family: var(--font-serif); font-size: 21px; letter-spacing: 1px; white-space: nowrap; }
+.select-row[data-side="0"] .select-side strong { color: #7ff5ee; }
+.select-row[data-side="1"] .select-side strong { color: #ffb078; }
+.select-side small { margin-top: 3px; font-size: 11px; line-height: 1.5; color: #aebad0; }
+.select-option {
+  appearance: none; cursor: pointer; min-width: 0; min-height: 72px; padding: 10px 12px;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  color: #eef4fc; border-radius: 10px; border: 1px solid rgba(175, 197, 229, .2);
+  background: linear-gradient(135deg, rgba(23, 42, 64, .82), rgba(8, 16, 31, .86));
+  -webkit-tap-highlight-color: transparent; transition: border-color .15s, box-shadow .15s, background .15s, opacity .15s;
+}
+.select-option .so-glyph {
+  flex: 0 0 42px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 9px;
+  font-family: var(--font-brush); font-size: 25px; font-weight: 900; color: #7ff5ee;
+  border: 1px solid rgba(111, 240, 232, .35); background: rgba(4, 17, 28, .7);
+}
+.select-option[data-char="hiyan"] .so-glyph { color: #ffb078; border-color: rgba(255, 161, 102, .4); background: rgba(32, 14, 20, .7); }
+.select-option .so-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.select-option .so-name { font-family: var(--font-serif); font-size: 23px; font-weight: 900; letter-spacing: 2px; white-space: nowrap; }
+.select-option .so-sub { font-size: 10.5px; line-height: 1.35; color: #b9c8dc; }
+.select-row[data-side="0"] .select-option.selected {
+  border-color: #61eee6; background: linear-gradient(135deg, rgba(24, 111, 121, .72), rgba(8, 32, 45, .9));
+  box-shadow: 0 0 0 1px rgba(97, 238, 230, .45), 0 0 22px rgba(75, 226, 215, .22);
+}
+.select-row[data-side="1"] .select-option.selected {
+  border-color: #ffab6e; background: linear-gradient(135deg, rgba(123, 54, 36, .72), rgba(40, 17, 25, .9));
+  box-shadow: 0 0 0 1px rgba(255, 171, 110, .42), 0 0 22px rgba(255, 142, 82, .22);
+}
+.select-option:disabled { cursor: default; }
+.select-option.dimmed { opacity: .38; filter: saturate(.5); }
+.select-option:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.select-actions { display: flex; justify-content: center; gap: 12px; margin-top: 14px; }
+.select-actions .btn-compact { width: 220px; height: 50px; }
+.select-actions .btn[disabled] { opacity: .4; }
+
+body.touch-device .select-panel { width: calc(100vw - 20px); padding: 16px 13px 14px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+body.touch-device .select-title { font-size: 31px; letter-spacing: 3px; }
+body.touch-device .select-kicker { font-size: 9.5px; letter-spacing: 3px; }
+body.touch-device .select-hint { margin-bottom: 5px; font-size: 11.5px; }
+body.touch-device .select-row { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+body.touch-device .select-side { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; }
+body.touch-device .select-side strong { font-size: 20px; }
+body.touch-device .select-side small { font-size: 10.5px; }
+body.touch-device .select-option { min-height: 76px; padding: 8px 10px; gap: 8px; }
+body.touch-device .select-option .so-glyph { flex-basis: 38px; width: 38px; height: 38px; font-size: 23px; }
+body.touch-device .select-option .so-name { font-size: 21px; }
+body.touch-device .select-option .so-sub { font-size: 9px; }
+body.touch-device .select-actions { gap: 10px; margin-top: 12px; }
+body.touch-device .select-actions .btn-compact { flex: 1 1 0; width: auto; max-width: 220px; height: 48px; }
+
+@media (orientation: landscape) and (max-height: 430px) {
+  .touch-device .select-panel { width: min(96vw, 760px); padding: 10px 18px 10px; }
+  .touch-device .select-title { font-size: 26px; margin: 0; }
+  .touch-device .select-hint { display: none; }
+  .touch-device .select-row { grid-template-columns: 110px 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .touch-device .select-side { grid-column: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .touch-device .select-option { min-height: 56px; padding: 6px 10px; }
+  .touch-device .select-option .so-glyph { flex-basis: 34px; width: 34px; height: 34px; font-size: 20px; }
+  .touch-device .select-option .so-name { font-size: 19px; }
+  .touch-device .select-actions { margin-top: 6px; }
+  .touch-device .select-actions .btn-compact { height: 42px; }
 }
 
 /* ==========================================================================
