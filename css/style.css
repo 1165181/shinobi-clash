@@ -3111,8 +3111,56 @@ body.touch-device {
 .touch-device .announce.type-winner .announce-glyph { font-size: 28px; }
 .touch-device .toast { position: fixed; top: max(12px, env(safe-area-inset-top)); max-width: 90vw; padding: 8px 16px; font-size: 12px; letter-spacing: .6px; }
 
-/* 竖屏提示 */
-.touch-device.portrait-warning .rotate-hint {
+/* 系统锁定竖屏时的软件横屏兜底：把已按横屏尺寸排版的整个视口顺时针旋转 90°。
+   玩家只需把手机横过来拿，无需浏览器或系统成功切换 orientation。 */
+body.touch-device.force-landscape #viewport,
+body.touch-device.force-landscape #touch-controls {
+  position: fixed !important;
+  inset: auto !important;
+  top: 0 !important;
+  left: 100vw !important;
+  width: 100vh !important;
+  height: 100vw !important;
+  transform-origin: top left !important;
+  transform: rotate(90deg) !important;
+}
+
+/* 旋转坐标后，vw/vh 相对的是物理竖屏，因此弹层尺寸改按交换后的轴取值 */
+body.touch-device.force-landscape #online-panel .online-panel {
+  width: min(95vh, 800px);
+  max-height: 96vw;
+}
+
+body.touch-device.force-landscape #pause .pause-panel {
+  width: min(92vh, 540px);
+  max-height: 96vw;
+}
+
+body.touch-device.force-landscape #result .result-panel {
+  width: min(94vh, 620px);
+  max-height: 97vw;
+}
+
+body.touch-device.force-landscape .toast { max-width: 90vh; }
+body.touch-device.force-landscape #menu .menu-actions .btn { padding-left: clamp(13px, 3vh, 24px); padding-right: clamp(13px, 3vh, 24px); }
+
+/* JS 按交换后的实际横屏高度添加 compact-landscape，旋转兜底时也能收紧面板 */
+body.touch-device.compact-landscape .online-notes { display: none; }
+body.touch-device.compact-landscape .online-lead { margin-bottom: 6px; }
+body.touch-device.compact-landscape .online-panel { padding-top: 10px; padding-bottom: 7px; }
+body.touch-device.compact-landscape .waiting-tip { display: none; }
+body.touch-device.compact-landscape .online-cancel { margin-top: 6px; }
+body.touch-device.compact-landscape .result-footer { display: none; }
+body.touch-device.compact-landscape .result-emblem { display: none; }
+body.touch-device.compact-landscape .result-panel { padding-top: 9px; }
+body.touch-device.compact-landscape .pause-keys { display: none; }
+body.touch-device.compact-landscape .menu-hero { margin-top: 4px; }
+body.touch-device.compact-landscape .mobile-roster { margin-top: 7px; }
+body.touch-device.compact-landscape #menu .menu-actions { margin-top: 10px; }
+body.touch-device.compact-landscape .mobile-tip { margin-top: 8px; }
+
+/* 竖屏提示：仅显示几秒说明，不再阻挡页面；轻触可立即关闭。 */
+.touch-device.rotate-tip .rotate-hint {
   position: fixed;
   inset: 0;
   z-index: 220;
@@ -3125,6 +3173,10 @@ body.touch-device {
   background: radial-gradient(ellipse at 50% 40%, #141d3a, #050916 72%);
   color: #f7ead0;
   text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
 }
 
 .rotate-hint b {
