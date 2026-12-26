@@ -76,6 +76,10 @@
       this._introFlags = { fightShown: false };
       this._roundFlags = { victory: false, banner: false };
       this.Fighter = window.ShinobiFighter;
+      this.characters = ['soran', 'hiyan'];
+      this.selectMode = null;
+      this.selectChars = ['soran', 'hiyan'];
+      this.onlinePicks = { host: null, guest: null };
       this.fighters = [
         new this.Fighter(this, 0, 'soran'),
         new this.Fighter(this, 1, 'hiyan')
@@ -96,6 +100,7 @@
       this._netInbox = new Map();
       this._bindInput();
       this._bindUI();
+      this._initSelectUI();
       this.resize();
       this._frame = this._frame.bind(this);
       window.addEventListener('resize', () => this.resize());
@@ -180,7 +185,7 @@
         if (this.paused) {
           this.togglePause();
         } else if (this.phase === 'menu') {
-          this.startMatch('pvp');
+          this.openSelect('pvp');
         } else if (this.phase === 'matchEnd') {
           if (this.mode === 'online') this.requestRematch();
           else this.startMatch(this.mode);
@@ -227,8 +232,8 @@
           if (SOUND && SOUND.ctx && !SOUND.muted) SOUND.play('hover');
         });
       };
-      click('btn-pvp', () => this.startMatch('pvp'));
-      click('btn-ai', () => this.startMatch('ai'));
+      click('btn-pvp', () => this.openSelect('pvp'));
+      click('btn-ai', () => this.openSelect('ai'));
       click('btn-online', () => this.openOnline());
       click('btn-online-create', () => this._createOnlineRoom());
       click('btn-online-join', () => this._joinOnlineRoom());
@@ -258,6 +263,158 @@
     /* ================================================================== */
     /*  联机大厅与网络同步                                                 */
     /* ================================================================== */
+
+    /* ------------------------------ 选人 ------------------------------ */
+
+    _initSelectUI() {
+      const rows = $('select-rows');
+      if (!rows) return;
+      const defs = window.SHINOBI_CHARACTERS;
+      const html = [0, 1].map((side) => '<div class="select-row" data-side="' + side + '">' +
+        '<div class="select-side"><strong>' + (side === 0 ? 'P1' : 'P2') + '</strong><small></small></div>' +
+        Object.keys(defs).map((id) => {
+          const d = defs[id];
+          return '<button class="select-option" type="button" data-side="' + side + '" data-char="' + id + '">' +
+            '<span class="so-glyph">' + d.glyph + '</span><span class="so-text"><span class="so-name">' + d.name + '</span>' +
+            '<span class="so-sub">' + d.title + ' · ' + d.role + '</span></span></button>';
+        }).join('') + '</div>').join('');
+      rows.innerHTML = html;
+      rows.addEventListener('click', (e) => {
+        const btn = e.target.closest('.select-option');
+        if (!btn || btn.disabled) return;
+        this._pickCharacter(Number(btn.dataset.side), btn.dataset.char);
+      });
+      const back = $('btn-select-back');
+      const go = $('btn-select-go');
+      if (back) back.addEventListener('click', () => this.cancelSelect());
+      if (go) go.addEventListener('click', () => this._confirmSelect());
+    }
+
+    openSelect(mode, opts) {
+      if (!['pvp', 'ai', 'online'].includes(mode)) return;
+      if (this.phase !== 'menu' && this.phase !== 'matchEnd') return;
+      SOUND.unlock();
+      SOUND.play('click');
+      this.selectMode = mode;
+      const screen = $('select-screen');
+      if (mode === 'online') {
+        this.mode = 'online';
+        this.net.inMatch = true;
+        this.onlineLobbyOpen = false;
+        this.onlinePicks = { host: null, guest: null };
+        this.peerWantsRematch = false;
+        this.localWantsRematch = false;
+        this._stripInviteParam();
+        this.ui.el.onlinePanel.classList.add('hidden');
+      } else {
+        this.selectChars = this.characters.slice();
+      }
+      this.ui.el.menu.classList.add('hidden');
+      this.ui.el.menu.classList.remove('is-active');
+      this.ui.el.result.classList.add('hidden');
+      this.ui.el.hud.classList.add('hidden');
+      if (screen) screen.classList.remove('hidden');
+      this._renderSelect();
+    }
+
+    _selectRoleName(side) {
+      if (this.selectMode === 'online') return side === 0 ? 'P1 · 房主' : 'P2 · 客人';
+      if (this.selectMode === 'ai' && side === 1) return 'P2 · 电脑';
+      return side === 0 ? 'P1 · 玩家一' : 'P2 · 玩家二';
+    }
+
+    _renderSelect() {
+      const mode = this.selectMode;
+      if (!mode) return;
+      const screen = $('select-screen');
+      if (!screen) return;
+      const localSide = mode === 'online' ? (this.net.role === 'guest' ? 1 : 0) : -1;
+      const localRole = this.net.role || 'host';
+      const localPicked = mode === 'online' ? this.onlinePicks[localRole] : null;
+      const peerRole = localRole === 'host' ? 'guest' : 'host';
+      const peerChar = mode === 'online' ? this.onlinePicks[peerRole] : null;
+      const selected = mode === 'online' ? [this.onlinePicks.host, this.onlinePicks.guest] : this.selectChars;
+      for (let side = 0; side < 2; side++) {
+        const row = screen.querySelector('.select-row[data-side="' + side + '"]');
+        if (!row) continue;
+        const strong = row.querySelector('.select-side strong');
+        const small = row.querySelector('.select-side small');
+        if (strong) strong.textContent = this._selectRoleName(side);
+        if (small) {
+          if (mode === 'online') small.textContent = side === localSide ? (localPicked ? '已锁定 ' + window.SHINOBI_CHARACTERS[localPicked].name : '请选择你的忍者') : (peerChar ? '对手已选 ' + window.SHINOBI_CHARACTERS[peerChar].name : '等待对手选择…');
+          else small.textContent = selected[side] ? '当前：' + window.SHINOBI_CHARACTERS[selected[side]].name : '尚未选择';
+        }
+        row.querySelectorAll('.select-option').forEach((btn) => {
+          const isSelected = selected[side] === btn.dataset.char;
+          btn.classList.toggle('selected', isSelected);
+          let disabled = false;
+          if (mode === 'online') disabled = side !== localSide || !!localPicked;
+          btn.disabled = disabled;
+          btn.classList.toggle('dimmed', mode === 'online' && !isSelected && (side !== localSide || !!localPicked));
+        });
+      }
+      const hint = $('select-hint');
+      if (hint) {
+        if (mode === 'online') hint.textContent = localPicked ? (peerChar ? '双方已选择，正在进入对决…' : '已选择 ' + window.SHINOBI_CHARACTERS[localPicked].name + '，等待对手选择…') : (peerChar ? '对手已选择 ' + window.SHINOBI_CHARACTERS[peerChar].name + '，请选择你的忍者。' : '双方各自选择一名忍者，双方确认后自动开战。');
+        else if (mode === 'ai') hint.textContent = '选择你与电脑的出战忍者，然后点击开始对决。';
+        else hint.textContent = 'P1 与 P2 各选一名忍者，点击开始对决进入战场。';
+      }
+      const go = $('btn-select-go');
+      const back = $('btn-select-back');
+      if (go) go.classList.toggle('hidden', mode === 'online');
+      if (back) {
+        const b = back.querySelector('b'); const s = back.querySelector('small');
+        if (b) b.textContent = mode === 'online' ? '离开房间' : '返回';
+        if (s) s.textContent = mode === 'online' ? '回到主菜单' : '重新选择模式';
+      }
+    }
+
+    _pickCharacter(side, charId) {
+      if (!window.SHINOBI_CHARACTERS[charId]) return;
+      SOUND.unlock(); SOUND.play('click');
+      if (this.selectMode === 'online') {
+        const localSide = this.net.role === 'guest' ? 1 : 0;
+        if (side !== localSide || !this.net.role || this.onlinePicks[this.net.role]) return;
+        this.onlinePicks[this.net.role] = charId;
+        this.net.send({ type: 'pick', charId });
+      } else {
+        this.selectChars[side] = charId;
+      }
+      this._renderSelect();
+    }
+
+    _confirmSelect() {
+      if (!this.selectMode || this.selectMode === 'online') return;
+      const mode = this.selectMode;
+      this.selectMode = null;
+      const screen = $('select-screen');
+      if (screen) screen.classList.add('hidden');
+      SOUND.play('fight');
+      this.startMatch(mode, this.selectChars.slice());
+    }
+
+    cancelSelect() {
+      SOUND.play('back');
+      if (this.selectMode === 'online' || this.net.role) {
+        this.returnToMenu();
+        return;
+      }
+      this.selectMode = null;
+      const screen = $('select-screen');
+      if (screen) screen.classList.add('hidden');
+      this.ui.showMenu();
+    }
+
+    _applyCharacters(chars) {
+      const keys = Object.keys(DEFS);
+      const picks = [0, 1].map((i) => keys.includes(chars && chars[i]) ? chars[i] : this.characters[i]);
+      this.characters = picks;
+      this.fighters = [new this.Fighter(this, 0, picks[0]), new this.Fighter(this, 1, picks[1])];
+      this.ai = new window.ShinobiAI(this, this.fighters[1]);
+      if (this.ui && this.ui.applyFighterInfo) this.ui.applyFighterInfo(this.fighters);
+    }
+
+    /* ---------------------------- 选人结束 ---------------------------- */
 
     openOnline(autoCode) {
       if (this.phase !== 'menu') return;
@@ -420,6 +577,17 @@
           this._onOnlineStart(msg);
           break;
         }
+        case 'pickPhase': {
+          this.onlineMatchKey = (msg.code || this.net.code) + ':' + msg.matchId;
+          this.openSelect('online', { rematch: !!msg.rematch });
+          break;
+        }
+        case 'opponentPick': {
+          if (this.selectMode !== 'online' || !msg.role) return;
+          this.onlinePicks[msg.role] = msg.charId;
+          this._renderSelect();
+          break;
+        }
         case 'input': {
           this._onRemoteInput(msg);
           break;
@@ -478,7 +646,7 @@
 
     onNetClose(wasConnected, closedByUser) {
       if (closedByUser) return;
-      if (this.mode === 'online' && this.net.inMatch && this.phase !== 'menu') {
+      if (this.mode === 'online' && this.net.inMatch) {
         this.net.inMatch = false;
         this.returnToMenu();
         this.ui.showToast('与联机服务器的连接已断开', 3200);
@@ -493,6 +661,8 @@
     _abortOnlineMatch(message) {
       if (this.mode !== 'online') return;
       this.net.inMatch = false;
+      this.selectMode = null;
+      this.onlinePicks = { host: null, guest: null };
       this.returnToMenu();
       this.ui.showToast(message || '联机连接已中断', 3200);
     }
@@ -509,21 +679,20 @@
     _onOnlineStart(msg) {
       if (!this.net.role) return;
       const newKey = (msg.code || this.net.code) + ':' + msg.matchId;
-      if (this.phase === 'menu') {
-        this.onlineMatchKey = newKey;
-        this.net.inMatch = true;
-        this.onlineLobbyOpen = false;
-        this._stripInviteParam();
-        this.startMatch('online');
-        this.ui.showToast(this.net.role === 'host' ? '好友已加入 · 你操控苍岚' : '已加入房间 · 你操控绯焰', 2400);
-      } else if (this.phase === 'matchEnd' && this.mode === 'online') {
-        this.onlineMatchKey = newKey;
-        this.net.inMatch = true;
-        this.localWantsRematch = false;
-        this.peerWantsRematch = false;
-        this.startMatch('online');
-        this.ui.showToast('双方已确认 · 新一局开始', 2200);
-      }
+      const chosen = msg.chars && [msg.chars.host, msg.chars.guest];
+      const chars = chosen && chosen.every((c) => DEFS[c]) ? chosen : ['soran', 'hiyan'];
+      this.onlineMatchKey = newKey;
+      this.net.inMatch = true;
+      this.onlineLobbyOpen = false;
+      this.localWantsRematch = false;
+      this.peerWantsRematch = false;
+      this.selectMode = null;
+      const screen = $('select-screen');
+      if (screen) screen.classList.add('hidden');
+      this._stripInviteParam();
+      this.startMatch('online', chars);
+      const localName = DEFS[chars[this.net.role === 'host' ? 0 : 1]].name;
+      this.ui.showToast((msg.rematch ? '双方已确认再战 · 你操控' : '选人完成 · 你操控') + localName, 2400);
     }
 
     _onRemoteInput(msg) {
@@ -544,11 +713,8 @@
     resize() {
       let vw = window.innerWidth || W;
       let vh = window.innerHeight || H;
-      // 竖屏锁定兼容：触屏竖屏时 CSS 会把视口整体旋转成横屏，舞台缩放也要按交换后的宽高计算
-      if (this.touch && this.touch.enabled && vh > vw * 1.04) {
-        const tmp = vw;
-        vw = vh;
-        vh = tmp;
+      if (this.touch && this.touch.enabled && this.touch.rotatedForBattle) {
+        const tmp = vw; vw = vh; vh = tmp;
       }
       const scale = Math.min(vw / W, vh / H);
       this.stageEl.style.setProperty('--stage-scale', String(scale));
@@ -565,12 +731,16 @@
     /*  流程控制                                                           */
     /* ================================================================== */
 
-    startMatch(mode) {
+    startMatch(mode, chars) {
       SOUND.unlock();
       SOUND.play('click');
       this.mode = mode === 'ai' || mode === 'online' ? mode : 'pvp';
+      if (Array.isArray(chars) && chars.length === 2) this._applyCharacters(chars);
       this.paused = false;
       if (this.touch) this.touch.configure(this.mode);
+      this.selectMode = null;
+      const selectScreen = $('select-screen');
+      if (selectScreen) selectScreen.classList.add('hidden');
       this.phase = 'intro';
       this.phaseTime = 0;
       this.round = 1;
@@ -614,6 +784,8 @@
         this.net.leave();
       }
       this.net.inMatch = false;
+      this.selectMode = null;
+      this.onlinePicks = { host: null, guest: null };
       this.onlineLobbyOpen = false;
       this.onlineFight = null;
       this._injectedInputs = null;
