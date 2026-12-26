@@ -23,6 +23,9 @@
       this.pointers = new Map();
       this.visible = false;
       this.lastShow = false;
+      this._rotated = null;
+      this._compact = null;
+      this._rotateTipTimer = null;
       let forced = null;
       try { forced = new URLSearchParams(location.search).get('touch'); } catch (err) {}
       const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
@@ -32,6 +35,8 @@
       if (this.enabled) {
         this._relocateOverlays();
         this._bind();
+        const hint = $('rotate-hint');
+        if (hint) hint.addEventListener('pointerdown', (e) => { e.preventDefault(); this._hideRotateTip(); });
       }
     }
 
@@ -153,10 +158,22 @@
         this.overlay.classList.toggle('hidden', !show);
         document.body.classList.toggle('touch-play', show);
       }
-      const portrait = window.innerHeight > window.innerWidth * 1.04;
-      if (portrait !== this._lastPortrait) {
-        this._lastPortrait = portrait;
-        document.body.classList.toggle('portrait-warning', portrait);
+      // 手机系统禁止自动旋转时，浏览器仍保持竖屏尺寸。
+      // 此时不显示阻塞提示，而是把整个视口（含触控层）顺时针旋转 90°：
+      // 玩家只要把手机横过来拿，就能像正常横屏一样看到完整画面并操作。
+      const rotated = window.innerHeight > window.innerWidth * 1.04;
+      if (rotated !== this._rotated) {
+        this._rotated = rotated;
+        if (rotated) this.releaseAll();
+        document.body.classList.toggle('force-landscape', rotated);
+        this.game.resize();
+        if (rotated) this._showRotateTip();
+        if (!rotated) this._hideRotateTip();
+      }
+      const compact = (rotated ? window.innerWidth : window.innerHeight) <= 410;
+      if (compact !== this._compact) {
+        this._compact = compact;
+        document.body.classList.toggle('compact-landscape', compact);
       }
       // 静音按钮状态同步
       const mute = $('btn-touch-mute');
@@ -169,6 +186,18 @@
         }
       }
       if (show && this.codeMap) this._updateCooldowns(g);
+    }
+
+    _showRotateTip() {
+      document.body.classList.add('rotate-tip');
+      if (this._rotateTipTimer) clearTimeout(this._rotateTipTimer);
+      this._rotateTipTimer = setTimeout(() => this._hideRotateTip(), 3200);
+    }
+
+    _hideRotateTip() {
+      if (this._rotateTipTimer) clearTimeout(this._rotateTipTimer);
+      this._rotateTipTimer = null;
+      document.body.classList.remove('rotate-tip');
     }
 
     _updateCooldowns(g) {
