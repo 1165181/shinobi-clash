@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <title>忍界对决 · SHINOBI CLASH</title>
+  <meta name="description" content="忍界对决：原创 2D 横版双人忍者格斗小游戏。苍岚 vs 绯焰，本地双人同键盘对战。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23091222'/%3E%3Cpath d='M32 7 55 20v24L32 57 9 44V20z' fill='none' stroke='%23ffd48b' stroke-width='3'/%3E%3Cpath d='M18 37c9-1 17-5 26-15-1 10-7 19-20 21 8 2 13 0 18-3-7 9-19 9-24 3z' fill='%2365f4ea'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=0.2.1">
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <canvas id="game-canvas" width="1440" height="810" aria-label="忍界对决 游戏主画面"></canvas>
+
+      <!-- ======================== 战斗 HUD ======================== -->
+      <div id="hud" class="hud hidden" aria-hidden="true">
+        <!-- P1 · 苍岚 -->
+        <div class="hud-player p1">
+          <div class="crest">
+            <div class="crest-inner"><span class="crest-glyph">岚</span></div>
+          </div>
+          <div class="vitals">
+            <div class="name-line">
+              <span class="hname">苍岚</span>
+              <span class="htitle">岚影剑士</span>
+              <span class="hrole">风遁 · 剑术</span>
+            </div>
+            <div class="hp-frame">
+              <div class="hp-ghost" id="p1-ghost"></div>
+              <div class="hp-fill" id="p1-hp"></div>
+              <div class="hp-sheen"></div>
+              <span class="hp-tag">HP</span>
+            </div>
+            <div class="energy-row">
+              <span class="energy-label">查克拉</span>
+              <div class="orbs" id="p1-orbs"><i class="orb"><b></b></i><i class="orb"><b></b></i><i class="orb"><b></b></i><i class="orb"><b></b></i></div>
+              <span class="energy-hint" id="p1-energy-hint">奥义蓄力</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- P2 · 绯焰 -->
+        <div class="hud-player p2">
+          <div class="crest">
+            <div class="crest-inner"><span class="crest-glyph">焰</span></div>
+          </div>
+          <div class="vitals">
+            <div class="name-line">
+              <span class="hname">绯焰</span>
+              <span class="htitle">绯炎拳忍</span>
+              <span class="hrole">火遁 · 体术</span>
+            </div>
+            <div class="hp-frame">
+              <div class="hp-ghost" id="p2-ghost"></div>
+              <div class="hp-fill" id="p2-hp"></div>
+              <div class="hp-sheen"></div>
+              <span class="hp-tag">HP</span>
+            </div>
+            <div class="energy-row">
+              <span class="energy-label">查克拉</span>
+              <div class="orbs" id="p2-orbs"><i class="orb"><b></b></i><i class="orb"><b></b></i><i class="orb"><b></b></i><i class="orb"><b></b></i></div>
+              <span class="energy-hint" id="p2-energy-hint">奥义蓄力</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 中央计时器 -->
+        <div class="timer-wrap" id="timer-wrap">
+          <div class="timer-medallion">
+            <div class="timer-inner">
+              <span id="timer-num">60</span>
+              <span class="timer-label">TIME</span>
+            </div>
+          </div>
+          <div class="timer-meta">
+            <div class="round-pips p1" id="pips-p1"><i></i><i></i></div>
+            <span id="round-label">ROUND 1</span>
+            <div class="round-pips p2" id="pips-p2"><i></i><i></i></div>
+          </div>
+          <div class="mode-label" id="mode-label">本地双人</div>
+        </div>
+
+        <!-- P1 技能栏 -->
+        <div class="ability-bar p1" id="abilities-p1">
+          <div class="ability" data-ability="attack">
+            <div class="ability-icon"><span class="ability-glyph">斩</span><span class="cooldown-mask"></span><span class="cooldown-text"></span></div>
+            <span class="ability-name">普攻</span><span class="ability-key">J</span>
+          </div>
+          <div class="ability" data-ability="skill1">
+            <div class="ability-icon"><span class="ability-glyph">燕</span><span class="cooldown-mask"></span><span class="cooldown-text"></span></div>
+            <span class="ability-name">燕返</span><span class="ability-key">K</span>
+          </div>
+          <div class="ability" data-ability="skill2">
+            <div class="ability-icon"><span class="ability-glyph">升</span><span class="cooldown-mask"></span><span class="cooldown-text"></span></div>
+            <span class="ability-name">岚升</span><span class="ability-key">L</span>
+          </div>
+          <div class="ability" data-ability="ult">
+            <div class="ability-icon"><span class="ability-glyph">奥</span><span class="cooldown-mask"></span><span class="cooldown-text"></span></div>
+            <span class="ability-name">奥义</span><span class="ability-key">U</span>
+          </div>
+        </div>
+
+        <!-- P2 技能栏 -->
+        <div class="ability-bar p2" id="abilities-p2">
+          <div class="ability" data-ability="ult">
+            <div class="ability-icon"><span class="ability-glyph">奥</span><span class="cooldown-mask"></span><span class="cooldown-text"></span></div>
+            <span class="ability-name">奥义</span><span class="ability-key">N5</span>
+          </div>
+          <div class="ability" data-ability="skill2">
+            <div class="ability-icon"><span class="ability-glyph">瞬</span><span class="cooldown-mask"></span><span class="cooldown-text"></span></div>
+            <span class="ability-name">焰袭</span><span class="ability-key">N3</span>
+          </div>
+          <div class="ability" data-ability="skill1">
+            <div class="ability-icon"><span class="ability-glyph">焚</span><span class="cooldown-mask"></span><span class="cooldown-text"></span></div>
+            <span class="ability-name">豪火球</span><span class="ability-key">N2</span>
+          </div>
+          <div class="ability" data-ability="attack">
+            <div class="ability-icon"><span class="ability-glyph">拳</span><span class="cooldown-mask"></span><span class="cooldown-text"></span></div>
+            <span class="ability-name">普攻</span><span class="ability-key">N1</span>
+          </div>
+        </div>
+
+        <!-- 连击提示 -->
+        <div class="combo combo-left" id="combo-left">
+          <span class="combo-num">2</span>
+          <div class="combo-copy"><b>连击 <small>HITS</small></b><span class="combo-dmg">0 伤害</span></div>
+        </div>
+        <div class="combo combo-right" id="combo-right">
+          <span class="combo-num">2</span>
+          <div class="combo-copy"><b>连击 <small>HITS</small></b><span class="combo-dmg">0 伤害</span></div>
+        </div>
+
+        <div class="hud-bottom-hint">
+          <button id="btn-pause" class="hud-chip" type="button">暂停 <kbd>Esc</kbd></button>
+          <span class="hud-tip" id="hud-tip">双击方向闪步 · 看准时机防御</span>
+          <button id="btn-mute" class="hud-chip" type="button" aria-pressed="false">音乐 开 <kbd>M</kbd></button>
+        </div>
+      </div>
+
+      <!-- 回合播报 -->
+      <div id="announce" class="announce" aria-live="polite"></div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <!-- ======================== 主菜单 ======================== -->
+      <section id="menu" class="screen menu is-active" aria-label="主菜单">
+        <div class="menu-shade"></div>
+        <div class="menu-top">
+          <div class="build-tag"><span class="build-dot"></span> SHINOBI CLASH <span class="build-sep">/</span> <b>试炼版 0.2.1</b></div>
+          <button id="menu-mute" class="icon-btn" type="button" aria-pressed="false">♪ 音乐 开</button>
+        </div>
+
+        <header class="menu-hero">
+          <div class="title-kicker"><span>月下天守</span><i></i><span>双忍争锋</span></div>
+          <h1 class="game-title"><span class="title-text">忍界对决</span><span class="title-seal">试<br>炼</span></h1>
+          <div class="title-en">SHINOBI <em>CLASH</em></div>
+        </header>
+
+        <div class="mobile-roster">
+          <span class="mr-p1">苍岚 <small>风遁剑士</small></span>
+          <i>VS</i>
+          <span class="mr-p2">绯焰 <small>绯炎拳忍</small></span>
+        </div>
+
+        <div class="versus">
+          <article class="fighter-card soran" aria-label="角色：苍岚，风遁剑士">
+            <div class="card-bg-kanji">岚</div>
+            <div class="portrait-wrap"><canvas id="portrait-soran" class="portrait" width="204" height="236" aria-label="苍岚立绘"></canvas></div>
+            <div class="card-info">
+              <div class="card-role"><i></i>风遁 · 剑术<i></i></div>
+              <div class="card-name">苍岚</div>
+              <div class="card-en">SORAN <span>· 岚影剑士</span></div>
+              <p class="card-quote">“风过无痕，刃落有声。”</p>
+              <div class="card-stats">
+                <div class="stat"><span>攻势</span><div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+                <div class="stat"><span>机动</span><div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+                <div class="stat"><span>上手</span><div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+              </div>
+              <div class="card-tags"><span>中距压制</span><span>突进连斩</span></div>
+            </div>
+          </article>
+
+          <div class="vs-mark" aria-hidden="true">
+            <span class="vs-line"></span>
+            <span class="vs-text">VS</span>
+            <small>双忍争锋</small>
+          </div>
+
+          <article class="fighter-card hiyan" aria-label="角色：绯焰，绯炎拳忍">
+            <div class="card-bg-kanji">焰</div>
+            <div class="portrait-wrap"><canvas id="portrait-hiyan" class="portrait" width="204" height="236" aria-label="绯焰立绘"></canvas></div>
+            <div class="card-info">
+              <div class="card-role"><i></i>火遁 · 体术<i></i></div>
+              <div class="card-name">绯焰</div>
+              <div class="card-en">HIYAN <span>· 绯炎拳忍</span></div>
+              <p class="card-quote">“一瞬燎原，寸步不让。”</p>
+              <div class="card-stats">
+                <div class="stat"><span>攻势</span><div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+                <div class="stat"><span>机动</span><div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+                <div class="stat"><span>上手</span><div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+              </div>
+              <div class="card-tags"><span>近身连击</span><span>火遁牵制</span></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-pvp" class="btn btn-secondary" type="button">
+            <span class="btn-copy"><b>双人对决</b><small>本地双人 · 同一键盘</small></span>
+            <span class="btn-arrow">›</span>
+          </button>
+          <button id="btn-online" class="btn btn-primary" type="button">
+            <span class="btn-copy"><b>联机对战</b><small>创建 / 加入房间 · 跨设备对战</small></span>
+            <span class="btn-arrow">▶</span>
+          </button>
+          <button id="btn-ai" class="btn btn-secondary" type="button">
+            <span class="btn-copy"><b>单人试炼</b><small>挑战电脑绯焰</small></span>
+            <span class="btn-arrow">›</span>
+          </button>
+        </div>
+
+        <div class="controls-card">
+          <div class="controls-col p1">
+            <div class="controls-head">
+              <span class="pc-badge p1">P1</span>
+              <b>苍岚 · 操作</b>
+              <span class="controls-keyset"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><i>+</i><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd><kbd>U</kbd></span>
+            </div>
+            <div class="controls-list">
+              <span><kbd>A</kbd><kbd>D</kbd> 移动</span>
+              <span><kbd>W</kbd> 跳跃 · 可二段</span>
+              <span><kbd>S</kbd> 防御</span>
+              <span><em>双击</em> <kbd>A</kbd>/<kbd>D</kbd> 闪步</span>
+              <span><kbd>J</kbd> 普攻三连</span>
+              <span><kbd>K</kbd> 燕返</span>
+              <span><kbd>L</kbd> 岚龙升</span>
+              <span><kbd>U</kbd> 奥义</span>
+            </div>
+          </div>
+          <div class="controls-col p2">
+            <div class="controls-head">
+              <span class="pc-badge p2">P2</span>
+              <b>绯焰 · 操作</b>
+              <span class="controls-keyset"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><i>+</i><kbd>N1</kbd><kbd>N2</kbd><kbd>N3</kbd><kbd>N5</kbd></span>
+            </div>
+            <div class="controls-list">
+              <span><kbd>←</kbd><kbd>→</kbd> 移动</span>
+              <span><kbd>↑</kbd> 跳跃 · 可二段</span>
+              <span><kbd>↓</kbd> 防御</span>
+              <span><em>双击</em> <kbd>←</kbd>/<kbd>→</kbd> 闪步</span>
+              <span><kbd>N1</kbd> 普攻四连</span>
+              <span><kbd>N2</kbd> 豪火球</span>
+              <span><kbd>N3</kbd> 瞬身焰袭</span>
+              <span><kbd>N5</kbd> 奥义</span>
+            </div>
+          </div>
+          <div class="controls-note">
+            <span>双击方向触发「瞬步」短暂无敌</span><i></i>
+            <span>受击与命中可积蓄查克拉，四枚集满释放奥义</span><i></i>
+            <span>先胜 2 回合者拿下对决</span>
+            <span class="controls-alt">P2 无小键盘时：<kbd>,</kbd><kbd>.</kbd><kbd>/</kbd> 与右 <kbd>Shift</kbd> 依次对应 N1 / N2 / N3 / N5（主键盘 1–4 亦可）</span>
+          </div>
+        </div>
+        <div class="mobile-tip">开局后自动显示触屏按键 · 横屏体验最佳 · 联机可与好友跨设备对战</div>
+      </section>
+
+      <!-- ======================== 联机大厅 ======================== -->
+      <section id="online-panel" class="screen overlay online hidden" aria-label="联机对战大厅">
+        <div class="panel online-panel">
+          <button id="btn-online-close" class="online-close" type="button" aria-label="关闭联机大厅">×</button>
+          <div class="panel-kicker">ONLINE DUEL · 联机大厅</div>
+          <h2 class="online-title">双忍隔屏对决</h2>
+          <p class="online-lead">房主操控苍岚，加入的好友操控绯焰。两个人、两台设备，同一个房间号就能开战。</p>
+
+          <div id="online-warning" class="online-warning hidden">
+            <b>联机服务需要通过服务器地址打开</b>
+            <span>请双击游戏目录里的 <code>play-online.bat</code>，或运行 <code>node server.js</code> 后访问终端里显示的地址。本地双人与单人试炼不受影响。</span>
+          </div>
+
+          <div id="online-entry" class="online-entry">
+            <div class="online-choice host-card">
+              <div class="choice-icon">创</div>
+              <h3>创建房间</h3>
+              <p>生成 5 位房间号与邀请链接，把链接发给好友即可。</p>
+              <button id="btn-online-create" class="btn btn-primary btn-compact" type="button">
+                <span class="btn-copy"><b>创建房间</b><small>我来当房主 · 苍岚</small></span>
+              </button>
+            </div>
+            <div class="online-or"><span>或</span></div>
+            <div class="online-choice guest-card">
+              <div class="choice-icon">入</div>
+              <h3>加入好友</h3>
+              <p>输入好友发来的房间号，加入后操控绯焰迎战。</p>
+              <div class="join-row">
+                <input id="online-code-input" class="code-input" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="房间号" aria-label="房间号">
+                <button id="btn-online-join" class="btn btn-secondary btn-compact" type="button">
+                  <span class="btn-copy"><b>加入房间</b><small>准备迎战</small></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="online-waiting" class="online-waiting hidden">
+            <div class="waiting-label">房间号 · 分享给好友</div>
+            <div class="room-code" id="room-code">-----</div>
+            <div class="waiting-hint"><span class="waiting-dot"></span>等待好友加入…</div>
+            <label class="invite-label" for="invite-link">邀请链接</label>
+            <div class="invite-row">
+              <input id="invite-link" class="invite-input" type="text" readonly aria-label="邀请链接">
+              <button id="btn-online-copy" class="mini-btn" type="button">复制链接</button>
+            </div>
+            <div class="waiting-tip">好友打开链接或输入房间号后，对决会自动开始。</div>
+            <button id="btn-online-cancel" class="btn btn-ghost btn-compact online-cancel" type="button">
+              <span class="btn-copy"><b>取消等待</b><small>关闭房间并返回</small></span>
+            </button>
+          </div>
+
+          <div id="online-message" class="online-message" role="status" aria-live="polite">正在准备联机服务…</div>
+          <div class="online-notes">
+            <span>房主 · 苍岚 <kbd>W A S D</kbd> + <kbd>J K L U</kbd></span>
+            <span>客人 · 绯焰 <kbd>方向键</kbd> + <kbd>N1 N2 N3 N5</kbd></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================== 暂停面板 ======================== -->
+      <section id="pause" class="screen overlay pause hidden" aria-label="暂停菜单">
+        <div class="panel pause-panel">
+          <div class="panel-kicker">PAUSED</div>
+          <h2 class="panel-title">对决暂歇</h2>
+          <p class="panel-sub">刀光未冷，月下等你再战。</p>
+          <div class="pause-actions">
+            <button id="btn-resume" class="btn btn-primary btn-compact" type="button"><span class="btn-copy"><b>继续对决</b><small>回到战场</small></span></button>
+            <button id="btn-restart" class="btn btn-secondary btn-compact" type="button"><span class="btn-copy"><b>重新开始</b><small>重置整场对决</small></span></button>
+            <button id="btn-pause-menu" class="btn btn-ghost btn-compact" type="button"><span class="btn-copy"><b>返回主菜单</b><small>结束当前对决</small></span></button>
+          </div>
+          <div class="pause-keys">
+            <span><kbd>Esc</kbd> 继续</span><span><kbd>M</kbd> 静音切换</span><span>护盾被打破会陷入长硬直</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================== 结算面板 ======================== -->
+      <section id="result" class="screen overlay result hidden" aria-label="对决结算">
+        <div class="result-rays"></div>
+        <div class="panel result-panel">
+          <div class="result-emblem"><span id="result-glyph">岚</span></div>
+          <div class="result-kicker" id="result-kicker">MATCH COMPLETE · VICTORY</div>
+          <h2 class="result-title">胜利</h2>
+          <div class="result-winner"><span id="result-winner-name">苍岚</span><small id="result-winner-title">岚影剑士</small></div>
+          <p class="result-quote" id="result-quote">“风过无痕，刃落有声。”</p>
+          <div class="result-score">
+            <div class="score-side p1"><small id="result-label-p1">P1 · 苍岚</small><b id="result-score-p1">2</b></div>
+            <span class="score-colon">:</span>
+            <div class="score-side p2"><small id="result-label-p2">P2 · 绯焰</small><b id="result-score-p2">1</b></div>
+          </div>
+          <div class="result-stats">
+            <div class="stat-row stat-head"><span>对决数据</span><b id="result-head-p1">P1</b><b id="result-head-p2">P2</b></div>
+            <div class="stat-row"><span>造成伤害</span><b id="stat-damage-p1">0</b><b id="stat-damage-p2">0</b></div>
+            <div class="stat-row"><span>最高连击</span><b id="stat-combo-p1">0</b><b id="stat-combo-p2">0</b></div>
+            <div class="stat-row"><span>奥义释放</span><b id="stat-ult-p1">0</b><b id="stat-ult-p2">0</b></div>
+            <div class="stat-row"><span>奥义命中</span><b id="stat-ulthit-p1">0</b><b id="stat-ulthit-p2">0</b></div>
+          </div>
+          <div class="result-actions">
+            <button id="btn-again" class="btn btn-primary btn-compact" type="button"><span class="btn-copy"><b>再战一场</b><small>原班人马再决高下</small></span></button>
+            <button id="btn-result-menu" class="btn btn-ghost btn-compact" type="button"><span class="btn-copy"><b>返回主菜单</b><small>切换模式或查看操作</small></span></button>
+          </div>
+          <div class="result-footer" id="result-footer"><kbd>Enter</kbd> 再战一场 <i></i> <kbd>Esc</kbd> 返回主菜单</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ======================== 手机触屏控件 ======================== -->
+  <div id="touch-controls" class="touch-controls hidden" aria-label="触屏操作">
+    <div class="touch-utility">
+      <button id="btn-touch-pause" class="touch-util-btn" type="button" aria-label="暂停或继续">暂停</button>
+      <button id="btn-touch-mute" class="touch-util-btn" type="button" aria-label="开关音乐音效">♪</button>
+    </div>
+    <button class="touch-btn touch-move" data-touch="left" type="button" aria-label="向左移动"><span class="t-glyph">◀</span></button>
+    <button class="touch-btn touch-move" data-touch="right" type="button" aria-label="向右移动"><span class="t-glyph">▶</span></button>
+    <button class="touch-btn" data-touch="guard" type="button" aria-label="防御"><span class="t-glyph">守</span><span class="t-label">防御</span></button>
+    <button class="touch-btn" data-touch="skill2" type="button" aria-label="技能二"><i class="touch-cool"></i><em class="touch-cd"></em><span class="t-glyph">升</span><span class="t-label">岚升</span></button>
+    <button class="touch-btn" data-touch="ult" type="button" aria-label="奥义"><i class="touch-cool"></i><em class="touch-cd"></em><span class="t-glyph">奥</span><span class="t-label">奥义</span></button>
+    <button class="touch-btn" data-touch="jump" type="button" aria-label="跳跃，可二段跳"><span class="t-glyph">跃</span><span class="t-label">跳跃</span></button>
+    <button class="touch-btn" data-touch="skill1" type="button" aria-label="技能一"><i class="touch-cool"></i><em class="touch-cd"></em><span class="t-glyph">燕</span><span class="t-label">燕返</span></button>
+    <button class="touch-btn" data-touch="attack" type="button" aria-label="普通攻击"><i class="touch-cool"></i><em class="touch-cd"></em><span class="t-glyph">斩</span><span class="t-label">普攻</span></button>
+  </div>
+
+  <div id="rotate-hint" class="rotate-hint" aria-hidden="true">
+    <div class="rotate-phone"><span></span></div>
+    <b>请横握手机</b>
+    <span>画面已自动旋转，即使系统锁定竖屏也能照常游玩</span>
+  </div>
+
+  <noscript><div class="noscript">请启用 JavaScript 后进入忍界对决。</div></noscript>
+
+  <script src="js/audio.js"></script>
+  <script src="js/character-data.js"></script>
+  <script src="js/character-art.js"></script>
+  <script src="js/stage.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/fighter.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/online.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/touch.js?v=0.2.1"></script>
+  <script src="js/game.js?v=0.2.1"></script>
+</body>
+</html>
