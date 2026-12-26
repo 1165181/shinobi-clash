@@ -379,9 +379,28 @@ function handleMessage(client, msg) {
       client.role = 'guest';
       send(client, { type: 'room', code, role: 'guest', peer: true, lanHost: getLanHost(), port: PORT });
       send(room.host, { type: 'peerJoined', code });
-      send(room.host, { type: 'start', code, matchId: room.matchSeq, rematch: false, guest: '绯焰' });
-      send(room.guest, { type: 'start', code, matchId: room.matchSeq, rematch: false, guest: '绯焰' });
-      log('房间', code, '双方就绪，开始同步对战（第 1 场）');
+      room.picks = { host: null, guest: null };
+      send(room.host, { type: 'pickPhase', code, matchId: room.matchSeq, rematch: false });
+      send(room.guest, { type: 'pickPhase', code, matchId: room.matchSeq, rematch: false });
+      log('房间', code, '双方进入选人');
+      break;
+    }
+    case 'pick': {
+      const room = rooms.get(client.roomCode);
+      if (!room || !room.playing || !client.role) return;
+      const charId = String(msg.charId || '');
+      if (charId !== 'soran' && charId !== 'hiyan') return;
+      if (!room.picks) room.picks = { host: null, guest: null };
+      room.picks[client.role] = charId;
+      room.updatedAt = Date.now();
+      relayToPeer(client, { type: 'opponentPick', role: client.role, charId });
+      if (room.picks.host && room.picks.guest) {
+        const chars = { host: room.picks.host, guest: room.picks.guest };
+        room.picks = null;
+        send(room.host, { type: 'start', code: room.code, matchId: room.matchSeq, rematch: room.matchSeq > 1, chars });
+        send(room.guest, { type: 'start', code: room.code, matchId: room.matchSeq, rematch: room.matchSeq > 1, chars });
+        log('房间', room.code, '双方选人完成：', chars.host, 'VS', chars.guest, '，开始同步对战');
+      }
       break;
     }
     case 'input': {
@@ -408,10 +427,11 @@ function handleMessage(client, msg) {
       if (room.rematch.size >= 2) {
         room.rematch.clear();
         room.matchSeq++;
+        room.picks = { host: null, guest: null };
         room.updatedAt = Date.now();
-        send(room.host, { type: 'start', code: room.code, matchId: room.matchSeq, rematch: true });
-        send(room.guest, { type: 'start', code: room.code, matchId: room.matchSeq, rematch: true });
-        log('房间', room.code, '双方确认再战，开始第', room.matchSeq, '场');
+        send(room.host, { type: 'pickPhase', code: room.code, matchId: room.matchSeq, rematch: true });
+        send(room.guest, { type: 'pickPhase', code: room.code, matchId: room.matchSeq, rematch: true });
+        log('房间', room.code, '双方确认再战，进入第', room.matchSeq, '场选人');
       }
       break;
     }
