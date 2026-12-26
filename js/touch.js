@@ -28,9 +28,13 @@
       this._rotateTipTimer = null;
       let forced = null;
       try { forced = new URLSearchParams(location.search).get('touch'); } catch (err) {}
-      const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
-        (navigator.maxTouchPoints > 0 && window.matchMedia && !window.matchMedia('(any-pointer: fine)').matches);
-      this.enabled = forced === '1' ? true : forced === '0' ? false : !!coarse;
+      const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      // 部分手机浏览器（尤其是“桌面版网站”/省流/自带浏览器）会错误上报 pointer:fine、any-pointer:fine，
+      // 导致只查媒体查询时整页仍按桌面排版、在手机上严重裁切。
+      // 触屏适配应优先相信触控能力与手机 UA；个别触屏超级本可加 ?touch=0 强制关闭。
+      const uaMobile = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|Windows Phone|UCBrowser|Quark|MQQBrowser|MicroMessenger/i.test(navigator.userAgent || '');
+      const hasTouch = (navigator.maxTouchPoints || 0) > 0 || (navigator.msMaxTouchPoints || 0) > 0 || ('ontouchstart' in window);
+      this.enabled = forced === '1' ? true : forced === '0' ? false : !!(coarse || uaMobile || hasTouch);
       this.buttons = this.overlay ? Array.from(this.overlay.querySelectorAll('[data-touch]')) : [];
       if (this.enabled) {
         this._relocateOverlays();
