@@ -10,8 +10,9 @@
 - **联机对战**：两台设备通过房间号 / 邀请链接实时对战，电脑与电脑、电脑与手机、手机与手机都可以。
 - **单人试炼**：挑战电脑操控的绯焰；手机端同样可以触屏游玩。
 
-> **只想局域网打开？** 双击 `play.bat` 即可。  
-> **想让外地朋友直接打开网址、跨网络同时玩？** 需要把服务器发布到公网，项目已附带 [Render 配置](render.yaml) 与 [Dockerfile](Dockerfile)，完整步骤见 **[公网部署指南](DEPLOY.md)**。部署后所有人只访问同一个 `https://` 地址即可，无需在同一 Wi‑Fi，也不用安装 App。
+> **只想本机 / 局域网打开？** 双击 `play.bat` 即可。  
+> **现在就想让外地朋友打开？** 双击 [play-public.bat](play-public.bat)：它会启动本机服务器并建立一个免账号的临时 HTTPS 公网隧道，公网网址会显示在窗口里，也会保存到 `tools/tunnel-url.txt`。电脑需保持开机联网，免费隧道较慢、地址在重连后可能变化，只适合临时游玩。  
+> **想要长期固定公网地址？** 项目已附带 **Railway 免费套餐（无需信用卡）** 的 [railway.json](railway.json)，以及 [Render 配置](render.yaml)（新账号可能要求绑卡验证）与 [Dockerfile](Dockerfile)。完整说明见 **[公网部署指南](DEPLOY.md)**。部署后所有人只访问同一个 `https://` 地址即可，不用安装 App。
 
 ![主菜单](screenshots/01-menu.png)
 
