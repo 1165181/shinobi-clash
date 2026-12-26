@@ -380,14 +380,20 @@
 
     _buildInviteUrl(msg) {
       const code = msg.code || this.net.code || '';
-      let host = location.hostname;
-      const localHost = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
-      const port = msg.port || location.port || (location.protocol === 'https:' ? '443' : '80');
-      if (localHost && msg.lanHost) host = msg.lanHost;
-      const scheme = location.protocol === 'https:' ? 'https:' : 'http:';
-      const portPart = (scheme === 'http:' && String(port) === '80') || (scheme === 'https:' && String(port) === '443') ? '' : ':' + port;
       const path = location.pathname && location.pathname !== '/' ? location.pathname : '/';
-      return scheme + '//' + host + portPart + path + '?room=' + encodeURIComponent(code);
+      const host = location.hostname;
+      const localHost = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+      // 公网部署：邀请链接必须沿用玩家实际打开的公网 origin（HTTPS + 443），
+      // 不能使用服务器内部的监听端口（例如 Railway/Render 注入的 PORT=10000 或本机 3000）。
+      if (!localHost) return location.origin + path + '?room=' + encodeURIComponent(code);
+      // 本机 localhost 测试：优先换成服务器检测到的局域网地址，方便直接发给同一 Wi-Fi 的手机。
+      if (msg.lanHost) {
+        const scheme = location.protocol === 'https:' ? 'https:' : 'http:';
+        const port = msg.port || location.port || (scheme === 'https:' ? '443' : '80');
+        const portPart = (scheme === 'http:' && String(port) === '80') || (scheme === 'https:' && String(port) === '443') ? '' : ':' + port;
+        return scheme + '//' + msg.lanHost + portPart + path + '?room=' + encodeURIComponent(code);
+      }
+      return location.origin + path + '?room=' + encodeURIComponent(code);
     }
 
     onNetOpen() {
