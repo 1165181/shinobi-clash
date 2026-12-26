@@ -92,6 +92,8 @@
       this.el.pause.classList.add('hidden');
       this.el.result.classList.add('hidden');
       this.el.onlinePanel.classList.add('hidden');
+      const selectScreen = document.getElementById('select-screen');
+      if (selectScreen) selectScreen.classList.add('hidden');
       this.el.menu.classList.remove('hidden');
       this.el.menu.classList.add('is-active');
       if (!this.portraitsDrawn) this.drawPortraits();
@@ -138,6 +140,31 @@
     }
 
     /* ----------------------------- 回合准备 ----------------------------- */
+
+    /** 选人后刷新 HUD 的姓名、称号、徽记与四个技能字形（左右键位保持各自设备映射不变）。 */
+    applyFighterInfo(fighters) {
+      for (let i = 0; i < 2; i++) {
+        const f = fighters[i];
+        const def = f.def;
+        const root = document.querySelector('#hud .hud-player.p' + (i + 1));
+        if (!root) continue;
+        const set = (sel, text) => { const n = root.querySelector(sel); if (n) n.textContent = text; };
+        set('.hname', def.name);
+        set('.htitle', def.title);
+        set('.hrole', def.role);
+        set('.crest-glyph', def.glyph);
+        root.dataset.character = f.charId;
+        for (const id of ABILITY_IDS) {
+          const ab = def.abilities.find((a) => a.id === id);
+          const node = this.players[i].abilityNodes[id].node;
+          if (!ab || !node) continue;
+          const glyph = node.querySelector('.ability-glyph');
+          const name = node.querySelector('.ability-name');
+          if (glyph) glyph.textContent = ab.glyph;
+          if (name) name.textContent = id === 'attack' ? '普攻' : ab.name.replace(/^.*·/, '').slice(0, 4);
+        }
+      }
+    }
 
     prepareRound(fighters) {
       for (let i = 0; i < 2; i++) {
